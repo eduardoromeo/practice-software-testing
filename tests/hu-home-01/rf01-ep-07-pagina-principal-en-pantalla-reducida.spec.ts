@@ -1,22 +1,21 @@
-import { test, expect } from '@playwright/test';
-import { irAlCatalogo } from '../support/home';
+import { test, expect } from '../fixtures';
 
 // HU-HOME-01 · RF01-EP-07: Página principal en pantalla reducida
 // Caso de Jira: RF01-TC-07 (prioridad Media, tipo Robustez). Criterios: CA-01.3.
 test.describe('RF01-EP-07 · Página principal en pantalla reducida', () => {
 
-  test('RF01-TC-07 · Página principal en pantalla reducida', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
+  test('RF01-TC-07 · Página principal en pantalla reducida', async ({ homePage }) => {
+    await homePage.setViewportSize(375, 667);
 
-    await irAlCatalogo(page);
+    await homePage.openCatalog();
 
-    const sinDesborde = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    const sinDesborde = await homePage.hasNoHorizontalOverflow();
     expect(sinDesborde).toBeTruthy();
-    await expect(page.locator('.navbar-toggler')).toBeVisible();
-    await page.locator('.navbar-toggler').click();
-    await expect(page.locator('[data-test="nav-home"]')).toBeVisible();
-    await page.mouse.wheel(0, 1200);
-    await expect(page.locator('[data-test="product-name"]').first()).toBeAttached();
+    await expect(homePage.navbarToggler).toBeVisible();
+    await homePage.navbarToggler.click();
+    await expect(homePage.navHome).toBeVisible();
+    await homePage.scrollDown();
+    await expect(homePage.productNames.first()).toBeAttached();
   });
 
 });

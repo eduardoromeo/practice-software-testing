@@ -1,6 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 import {
-  Limpieza, abrirAltaProducto, anotar, guardarProducto, iniciarSesion, llenarProducto, nombreQa,
+  Limpieza, anotar, iniciarSesion, nombreQa,
   productoPorNombre,
 } from '../support/admin';
 
@@ -8,7 +8,7 @@ import {
 // Caso de Jira: RF25-TC-06. Criterios: CA-25.3.
 test.describe('RF25-EP-06 · Registro con precio cero', () => {
 
-  test('RF25-TC-06 · Registro con precio cero', async ({ page, request, context }) => {
+  test('RF25-TC-06 · Registro con precio cero', async ({ request, loginPage, productPage }) => {
     // Preparación: crear datos QA identificables para aislar este escenario de otros registros.
     const lim = new Limpieza(request);
     try {
@@ -16,12 +16,12 @@ test.describe('RF25-EP-06 · Registro con precio cero', () => {
     const cat1 = await lim.categoria(nombreQa('Herramientas QA 001'));
     const nombre = nombreQa('Taladro QA Precio Cero 01');
     // Acceso: iniciar la sesión con el rol requerido para comprobar los permisos y la interfaz.
-    await iniciarSesion(page);
+    await iniciarSesion(loginPage);
     // Navegación: abrir la pantalla funcional que se evaluará en este caso.
-    await abrirAltaProducto(page);
+    await productPage.openCreateForm();
     // Ejecución: realizar la operación o introducir los datos que activan el escenario.
-    await llenarProducto(page, { name: nombre, price: '0', categoryId: cat1.id }, true);
-    const resp = await guardarProducto(page);
+    await productPage.fillForm({ name: nombre, price: '0', categoryId: cat1.id });
+    const resp = await productPage.submitForm();
     // Limpiar exclusivamente el ID creado por esta petici?n.
     if (resp?.status() === 201) {
       const creadoQA = await resp.json();

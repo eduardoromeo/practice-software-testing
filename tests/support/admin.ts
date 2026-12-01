@@ -1,4 +1,5 @@
-import { expect, type APIRequestContext, type Page, type Response, type TestInfo } from '@playwright/test';
+import { type APIRequestContext, type TestInfo } from '@playwright/test';
+import { type LoginPage } from '../pages/login.page';
 
 export const API_URL = 'http://localhost:8091';
 
@@ -142,50 +143,9 @@ export class Limpieza {
   }
 }
 
-export async function iniciarSesion(page: Page): Promise<void> {
-  await page.goto('/auth/login');
-  await page.locator('[data-test="email"]').fill(adminCredentials.email);
-  await page.locator('[data-test="password"]').fill(adminCredentials.password);
-  await page.locator('[data-test="login-submit"]').click();
-  await expect(page).not.toHaveURL(/\/auth\/login(?:\?|$)/);
-}
-
-export async function abrirAltaProducto(page: Page): Promise<void> {
-  await page.goto('/admin/products/add');
-  await expect(page.locator('[data-test="product-submit"]')).toBeVisible();
-}
-
-export async function llenarProducto(
-  page: Page,
-  product: { name: string; price: string; categoryId?: string },
-  _selectDefaults = true,
-): Promise<void> {
-  await page.locator('[data-test="name"]').fill(product.name);
-  await page.locator('[data-test="description"]').fill('QA product created for Playwright tests');
-  await page.locator('[data-test="stock"]').fill('10');
-  await page.locator('[data-test="price"]').fill(product.price);
-
-  const brand = page.locator('[data-test="brand-id"]');
-  await brand.selectOption({ index: 1 });
-  if (product.categoryId) {
-    await page.locator('[data-test="category-id"]').selectOption(product.categoryId);
-  }
-  await page.locator('[data-test="product-image-id"]').selectOption({ index: 1 });
-}
-
-export async function guardarProducto(page: Page): Promise<Response | null> {
-  const response = page.waitForResponse(
-    result => result.url() === `${API_URL}/products` && result.request().method() === 'POST',
-    { timeout: 2000 },
-  ).catch((error: unknown) => {
-    if (error instanceof Error && error.name === 'TimeoutError') {
-      return null;
-    }
-    throw error;
-  });
-
-  await page.locator('[data-test="product-submit"]').click();
-  return response;
+export async function iniciarSesion(login: LoginPage): Promise<void> {
+  await login.open();
+  await login.signIn(adminCredentials);
 }
 
 export async function productoPorNombre(
@@ -218,20 +178,6 @@ export async function productoDeApi(
   const response = await request.get(`${API_URL}/products/${id}`);
   await assertOk(response, `Loading product ${id}`);
   return { body: await response.json() as ApiProduct };
-}
-
-export async function irAProductos(page: Page): Promise<void> {
-  await page.goto('/admin/products');
-  await expect(page.locator('[data-test="product-search-query"]')).toBeVisible();
-}
-
-export async function buscarProducto(page: Page, name: string): Promise<void> {
-  await page.locator('[data-test="product-search-query"]').fill(name);
-  await page.locator('[data-test="product-search-submit"]').click();
-}
-
-export function filaProducto(page: Page, name: string) {
-  return page.locator('tbody tr').filter({ hasText: name });
 }
 
 export function anotar(testInfo: TestInfo, description: string): void {

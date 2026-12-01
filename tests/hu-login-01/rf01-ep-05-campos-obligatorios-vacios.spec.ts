@@ -1,28 +1,26 @@
-import { test, expect } from '@playwright/test';
-import {
-  completarRegistro, enviarRegistro, irARegistro, nuevoUsuario,
-} from '../support/registro';
+import { test, expect } from '../fixtures';
+import { nuevoUsuario } from '../support/registro';
 
 // HU-LOGIN-01 · RF01-EP-05: Campos obligatorios vacíos
 test.describe('RF01-EP-05 · Campos obligatorios vacíos', () => {
 
-  test('RF01-TC-05.1 · Formulario completamente vacío', async ({ page }) => {
-    await irARegistro(page);
-    await enviarRegistro(page);
+  test('RF01-TC-05.1 · Formulario completamente vacío', async ({ page, registerPage }) => {
+    await registerPage.open();
+    await registerPage.submit();
 
     await expect(page).toHaveURL(/\/auth\/register/);
-    await expect(page.locator('[data-test="first-name-error"]')).toBeVisible();
-    await expect(page.locator('[data-test="last-name-error"]')).toBeVisible();
-    await expect(page.locator('[data-test="email-error"]')).toBeVisible();
-    await expect(page.locator('[data-test="password-error"]')).toBeVisible();
+    await expect(registerPage.fieldError('first-name')).toBeVisible();
+    await expect(registerPage.fieldError('last-name')).toBeVisible();
+    await expect(registerPage.fieldError('email')).toBeVisible();
+    await expect(registerPage.fieldError('password')).toBeVisible();
   });
 
-  test('RF01-TC-05.2 · Un solo campo obligatorio vacío (correo)', async ({ page }) => {
-    await irARegistro(page);
-    await completarRegistro(page, nuevoUsuario({ email: '' }));
-    await enviarRegistro(page);
+  test('RF01-TC-05.2 · Un solo campo obligatorio vacío (correo)', async ({ page, registerPage }) => {
+    await registerPage.open();
+    await registerPage.fill(nuevoUsuario({ email: '' }));
+    await registerPage.submit();
 
-    await expect(page.locator('[data-test="email-error"]')).toBeVisible();
+    await expect(registerPage.fieldError('email')).toBeVisible();
     await expect(page).toHaveURL(/\/auth\/register/);
   });
 
