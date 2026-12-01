@@ -1,6 +1,5 @@
 import { type Locator, type Page, type Response } from '@playwright/test';
-
-const API_URL = 'http://localhost:8091';
+import { API_URL } from '../support/constants';
 
 export interface ProductFormData {
   name: string;
@@ -55,10 +54,10 @@ export class ProductPage {
   }
 
   async submitForm(): Promise<Response | null> {
-    const responsePromise = this.page.waitForResponse(
-      response => response.url() === `${API_URL}/products`
-        && response.request().method() === 'POST',
-      { timeout: 2000 },
+    const requestPromise = this.page.waitForRequest(
+      request => request.url() === `${API_URL}/products`
+        && request.method() === 'POST',
+      { timeout: 5000 },
     ).catch((error: unknown) => {
       if (error instanceof Error && error.name === 'TimeoutError') {
         return null;
@@ -67,7 +66,17 @@ export class ProductPage {
     });
 
     await this.submitButton.click();
-    return responsePromise;
+    const request = await requestPromise;
+    if (!request) {
+      return null;
+    }
+
+    const response = await request.response();
+    if (!response) {
+      throw new Error(`Product POST did not return an HTTP response: ${request.failure()?.errorText ?? 'unknown failure'}`);
+    }
+
+    return response;
   }
 
   async openProductList(): Promise<void> {

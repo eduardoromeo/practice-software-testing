@@ -3,12 +3,14 @@ import { HomePage } from './pages/home.page';
 import { LoginPage } from './pages/login.page';
 import { ProductPage } from './pages/product.page';
 import { RegisterPage } from './pages/register.page';
+import { Limpieza } from './support/admin';
 
 type PageObjects = {
   homePage: HomePage;
   loginPage: LoginPage;
   productPage: ProductPage;
   registerPage: RegisterPage;
+  qaData: Limpieza;
 };
 
 export const test = base.extend<PageObjects>({
@@ -23,6 +25,11 @@ export const test = base.extend<PageObjects>({
   },
   registerPage: async ({ page }, use) => {
     await use(new RegisterPage(page));
+  },
+  qaData: async ({ request }, use) => {
+    const qaData = new Limpieza(request);
+    await use(qaData);
+    await qaData.todo();
   },
 });
 

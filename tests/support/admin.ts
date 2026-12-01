@@ -1,7 +1,6 @@
-import { type APIRequestContext, type TestInfo } from '@playwright/test';
+import { type APIRequestContext, type Response } from '@playwright/test';
 import { type LoginPage } from '../pages/login.page';
-
-export const API_URL = 'http://localhost:8091';
+import { API_URL } from './constants';
 
 const adminCredentials = {
   email: 'admin@practicesoftwaretesting.com',
@@ -115,7 +114,29 @@ export class Limpieza {
     }
   }
 
+  async vigilarProductoCreado(response: Response | null): Promise<void> {
+    if (response?.status() !== 201) {
+      return;
+    }
+
+    const body: unknown = await response.json();
+    if (
+      typeof body !== 'object'
+      || body === null
+      || !('id' in body)
+      || (typeof body.id !== 'string' && typeof body.id !== 'number')
+    ) {
+      throw new Error('Product creation response did not contain a valid ID');
+    }
+
+    this.vigilarProducto(body.id);
+  }
+
   async todo(): Promise<void> {
+    if (this.productIds.length === 0 && this.categoryIds.length === 0) {
+      return;
+    }
+
     const headers = { Authorization: `Bearer ${await this.token()}` };
     for (const id of this.productIds.reverse()) {
       const response = await this.request.delete(`${API_URL}/products/${id}`, { headers });
@@ -153,9 +174,22 @@ export async function productoPorNombre(
   name: string,
 ): Promise<ApiProduct[]> {
   if (!name) {
-    return [];
+    throw new Error('Product name must not be empty');
   }
 
+  const products = await todosLosProductos(request);
+  return products.filter(product => product.name === name);
+}
+
+export async function productosPorCategoria(
+  request: APIRequestContext,
+  categoryId: string,
+): Promise<ApiProduct[]> {
+  const products = await todosLosProductos(request);
+  return products.filter(product => product.category_id === categoryId);
+}
+
+async function todosLosProductos(request: APIRequestContext): Promise<ApiProduct[]> {
   const firstPageResponse = await request.get(`${API_URL}/products?page=1`);
   await assertOk(firstPageResponse, 'Loading products');
   const firstPage = await firstPageResponse.json() as { data: ApiProduct[]; last_page?: number };
@@ -168,7 +202,7 @@ export async function productoPorNombre(
     products.push(...getItems<ApiProduct>(await response.json(), '/products'));
   }
 
-  return products.filter(product => product.name === name);
+  return products;
 }
 
 export async function productoDeApi(
@@ -178,8 +212,4 @@ export async function productoDeApi(
   const response = await request.get(`${API_URL}/products/${id}`);
   await assertOk(response, `Loading product ${id}`);
   return { body: await response.json() as ApiProduct };
-}
-
-export function anotar(testInfo: TestInfo, description: string): void {
-  testInfo.annotations.push({ type: 'context', description });
 }

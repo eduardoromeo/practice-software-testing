@@ -1,6 +1,5 @@
 import { type APIRequestContext, type Page } from '@playwright/test';
-
-export const API_URL = 'http://localhost:8091';
+import { API_URL } from './constants';
 
 interface Product {
   id: string | number;
